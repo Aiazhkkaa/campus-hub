@@ -34,7 +34,7 @@ import { LangSwitch } from '../shared/lang-switch';
         </button>
 
         <p class="muted center">{{ t('auth.noAccount') }} <a routerLink="/register">{{ t('auth.signup') }}</a></p>
-        <p class="hint center">{{ t('auth.demo') }}: student&#64;campushub.kz / password123</p>
+        <p class="center"><a routerLink="/demo">{{ t('landing.demo') }}</a></p>
       </form>
     </div>
   `,

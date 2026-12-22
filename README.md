@@ -1,100 +1,63 @@
-# CampusHub — Your campus, your community.
+# CampusHub
 
-A web platform that helps university students find people for shared activities,
-discover campus events and explore student clubs — all in one place.
+CampusHub gives students one place to find study partners, discover clubs, register for events and vote on campus activities. Club representatives can publish events. Students keep their registrations, activities and followed clubs in their profile. The interface is available in English, Russian and Kazakh.
 
-## Features (MVP)
+## Try the interactive demo
 
-- **Find Your People** — browse, filter, create and join activities (lunch, study groups, cinema, sports…)
-- **Events** — upcoming university and club events with registration and capacity
-- **Clubs & Communities** — club directory with categories, follow/unfollow, club events
-- **Club representatives** can publish events for their club
-- **Profile** — my activities, my events, clubs I follow, editable profile
-- Email + password authentication (JWT), responsive design for desktop and mobile
+Run the Angular app and open [the demo](http://localhost:4200/demo). It uses sample data and runs in the browser without an account, API or database.
 
-## Tech stack
-
-| Layer    | Technology                                   |
-|----------|----------------------------------------------|
-| Frontend | Angular 21, TypeScript, SCSS, signals        |
-| Backend  | NestJS 12, REST API, JWT auth, class-validator |
-| Database | PostgreSQL 16 (Docker), Prisma 7 ORM         |
-
-## Project structure
-
-```
-campushub/
-  client/                 Angular app (http://localhost:4200)
-    src/app/core/         API service, auth service, guards, models
-    src/app/shared/       Reusable UI: cards, avatar, empty state
-    src/app/layout/       App shell (top bar + mobile tab bar)
-    src/app/pages/        One file per page
-    src/styles.scss       Design system (colors, spacing, components)
-  server/                 NestJS API (http://localhost:3001/api)
-    prisma/schema.prisma  Database schema
-    src/auth/             Register, login, JWT guard
-    src/activities/       Find Your People
-    src/events/           Events + registration
-    src/clubs/            Clubs + follow
-    src/users/            Profile
-    src/seed/             Demo data (added automatically to an empty database)
-  docker-compose.yml      PostgreSQL on port 5450
+```bash
+cd client
+npm ci
+npm start
 ```
 
-## How to run
+### 90-second walkthrough
 
-1. Start the database (Docker Desktop must be open):
-   ```bash
-   docker compose up -d
-   ```
-2. Start the backend:
-   ```bash
-   cd server
-   npm install
-   npx prisma migrate dev
-   npx prisma generate
-   npm run start:dev
-   ```
-3. Start the frontend (in a second terminal):
-   ```bash
-   cd client
-   npm install
-   npm start
-   ```
-4. Open http://localhost:4200
+1. **Set the scene.** A student hears about campus events through chats and has no single place to see what is happening.
+2. **Make a plan.** Reserve a seat at Startup Pitch Night and join the exam prep group. Show the seat counts and the entries in **My campus**.
+3. **Get involved.** Follow Startup Hub and vote on the next workshop. Switch the language if useful for the audience.
+4. **Propose a pilot.** Invite a student affairs team and a few clubs to try the platform on one campus. Track students who make their first booking or join an activity, and how many clubs publish a second event. Use **Reset demo** before the next walkthrough.
 
-## Demo accounts
+## Run the full app locally
 
-All passwords: `password123`
+Use a current Node 24 LTS release and Docker. Start PostgreSQL from the repository root.
 
-| Email                  | Role                                          |
-|------------------------|-----------------------------------------------|
-| student@campushub.kz   | Student, representative of Art & Design Collective |
-| aigerim@campushub.kz   | Representative of Code Society                |
-| daniyar@campushub.kz   | Representative of Startup Hub, Campus Runners |
-| admin@campushub.kz     | Administrator (can create any event)          |
+```bash
+docker compose up -d
+```
 
-## API overview
+In the API directory, create a local environment file for the Compose database.
 
-| Method | Endpoint                      | Description                     |
-|--------|-------------------------------|---------------------------------|
-| POST   | /api/auth/register            | Create account                  |
-| POST   | /api/auth/login               | Log in, returns JWT             |
-| GET    | /api/auth/me                  | Current user                    |
-| GET    | /api/activities?category=     | Upcoming activities             |
-| POST   | /api/activities               | Create activity                 |
-| GET    | /api/activities/:id           | Activity with participants      |
-| POST / DELETE | /api/activities/:id/join | Join / leave                  |
-| POST   | /api/activities/:id/cancel    | Cancel (creator only)           |
-| GET    | /api/events                   | Upcoming events                 |
-| POST   | /api/events                   | Create event (club rep / admin) |
-| POST / DELETE | /api/events/:id/register | Register / cancel            |
-| GET    | /api/clubs?category=          | Clubs                           |
-| GET    | /api/clubs/:id                | Club with upcoming events       |
-| POST / DELETE | /api/clubs/:id/follow   | Follow / unfollow              |
-| GET / PATCH | /api/users/me            | My profile and plans            |
+```bash
+cd server
+cp .env.example .env
+npm ci
+npx prisma migrate deploy
+npm run build
+npm run start:prod
+```
 
-## Roadmap (after MVP)
+Run the Angular commands above in another terminal. The app uses `http://localhost:3001/api` when served from `localhost`. To load sample records into a disposable local database, set `SEED_DEMO=true` before starting the API. Check the demo accounts in the seed source.
 
-Email verification, polls & voting, campus feed, image uploads, notifications,
-club membership requests, admin moderation panel.
+## Deployment and pilot
+
+The full app uses Angular, NestJS, Prisma and PostgreSQL. The frontend is configured for Vercel, with SPA routing for direct links such as `/demo`. The existing hosted API URL is configured in `client/src/app/core/api.ts`.
+
+Deploy the API with `NODE_ENV=production`, a production `DATABASE_URL`, the frontend origin in `CLIENT_URL`, and a unique, secret `JWT_SECRET` of at least 32 characters. Run Prisma migrations against the deployment database as a release step. Production seeding is disabled for new deployments. If a database was seeded previously, remove or rotate seeded credentials before opening it up for a pilot.
+
+Before collecting student data for a pilot, agree on account verification, moderation, data retention and who handles support. Review dependency advisories and validate the deployment with a disposable account.
+
+## Checks
+
+```bash
+cd client
+npm test -- --watch=false
+npm run build
+```
+
+```bash
+cd server
+npm run build
+npm test
+```

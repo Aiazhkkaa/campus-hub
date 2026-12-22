@@ -3,6 +3,8 @@ import { authGuard, guestGuard } from './core/auth.guard';
 import { Shell } from './layout/shell';
 
 export const routes: Routes = [
+  { path: 'demo', title: 'CampusHub | Demo', loadComponent: () => import('./pages/demo').then((m) => m.DemoPage) },
+
   // Public pages (only for logged-out users)
   { path: '', pathMatch: 'full', canActivate: [guestGuard], loadComponent: () => import('./pages/landing').then((m) => m.LandingPage) },
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/login').then((m) => m.LoginPage) },
