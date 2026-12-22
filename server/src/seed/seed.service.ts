@@ -12,7 +12,7 @@ function at(days: number, hour: number, minute = 0): Date {
 
 /**
  * Fills an EMPTY database with demo users, clubs, events and activities,
- * so the app never looks empty during a demo. Disable with SEED_DEMO="false".
+ * for local demos. Opt in with SEED_DEMO="true" on a disposable database.
  */
 @Injectable()
 export class SeedService implements OnApplicationBootstrap {
@@ -21,7 +21,7 @@ export class SeedService implements OnApplicationBootstrap {
   constructor(private readonly prisma: PrismaService) {}
 
   async onApplicationBootstrap() {
-    if (process.env.SEED_DEMO === 'false') return;
+    if (process.env.NODE_ENV === 'production' || process.env.SEED_DEMO !== 'true') return;
     if ((await this.prisma.user.count()) === 0) await this.seedBase();
     if ((await this.prisma.poll.count()) === 0) await this.seedPolls();
   }

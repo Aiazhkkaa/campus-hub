@@ -1,7 +1,5 @@
 import {
   ApplicationConfig,
-  inject,
-  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
@@ -12,7 +10,6 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth.interceptor';
-import { AuthService } from './core/auth.service';
 
 // Month and weekday names for Russian and Kazakh dates
 registerLocaleData(localeRu, 'ru');
@@ -27,7 +24,5 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
-    // Before the app shows anything: if we have a saved token, load the user
-    provideAppInitializer(() => inject(AuthService).restoreSession()),
   ],
 };

@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { firstValueFrom, Observable, tap } from 'rxjs';
+import { firstValueFrom, Observable, tap, timeout } from 'rxjs';
 import { API_URL } from './api';
 import { AuthResponse, User } from './models';
 
@@ -20,6 +20,7 @@ export interface RegisterData {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private sessionRestore?: Promise<void>;
 
   readonly user = signal<User | null>(null);
   readonly isLoggedIn = computed(() => this.user() !== null);
@@ -46,13 +47,28 @@ export class AuthService {
     this.router.navigateByUrl('/');
   }
 
-  /** Runs once when the app starts: turns a saved token back into a logged-in user. */
+  /** Guarded routes restore a saved session. Public demo routes can render immediately. */
   async restoreSession(): Promise<void> {
-    if (!this.token) return;
+    const token = this.token;
+    if (!token || this.isLoggedIn()) return;
+    this.sessionRestore ??= this.loadSession(token);
+    await this.sessionRestore;
+  }
+
+  private async loadSession(token: string): Promise<void> {
     try {
-      this.user.set(await firstValueFrom(this.http.get<User>(`${API_URL}/auth/me`)));
-    } catch {
-      localStorage.removeItem(TOKEN_KEY); // token expired or server unreachable
+      const user = await firstValueFrom(
+        this.http.get<User>(`${API_URL}/auth/me`).pipe(timeout(4500)),
+      );
+      if (this.token === token) this.user.set(user);
+    } catch (error) {
+      if (
+        this.token === token &&
+        error instanceof HttpErrorResponse &&
+        (error.status === 401 || error.status === 404)
+      ) {
+        localStorage.removeItem(TOKEN_KEY);
+      }
     }
   }
 

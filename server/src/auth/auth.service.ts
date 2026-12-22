@@ -15,7 +15,11 @@ import { LoginDto, RegisterDto } from './auth.dto.js';
 const TOKEN_TTL = '7d';
 
 function jwtSecret(): string {
-  return process.env.JWT_SECRET ?? 'dev-only-secret-change-me';
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production' && (!secret || secret.trim().length < 32)) {
+    throw new Error('JWT_SECRET must have at least 32 characters in production');
+  }
+  return secret || 'dev-only-secret-change-me';
 }
 
 /** The user object we send to the browser — never includes the password hash. */
@@ -34,6 +38,8 @@ export function toPublicUser(user: User) {
 
 @Injectable()
 export class AuthService {
+  private readonly secret = jwtSecret();
+
   constructor(private readonly prisma: PrismaService) {}
 
   async register(dto: RegisterDto) {
@@ -77,7 +83,7 @@ export class AuthService {
   /** Reads a token. Returns the user inside it, or null if the token is missing/invalid/expired. */
   verifyToken(token: string): AuthUser | null {
     try {
-      const payload = jwt.verify(token, jwtSecret()) as { sub: string; role: Role };
+      const payload = jwt.verify(token, this.secret) as { sub: string; role: Role };
       return { id: payload.sub, role: payload.role };
     } catch {
       return null;
@@ -85,7 +91,7 @@ export class AuthService {
   }
 
   private session(user: User) {
-    const token = jwt.sign({ sub: user.id, role: user.role }, jwtSecret(), { expiresIn: TOKEN_TTL });
+    const token = jwt.sign({ sub: user.id, role: user.role }, this.secret, { expiresIn: TOKEN_TTL });
     return { token, user: toPublicUser(user) };
   }
 }
